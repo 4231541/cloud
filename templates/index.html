@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cloud Task Manager</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="background-shapes">
+        <div class="shape shape-1"></div>
+        <div class="shape shape-2"></div>
+        <div class="shape shape-3"></div>
+    </div>
+
+    <div class="container">
+        <header class="app-header">
+            <div class="logo">
+                <i class="fa-solid fa-cloud"></i>
+                <h1>Cloud<span>Tasker</span></h1>
+            </div>
+            <p>Your tasks synced across the cloud.</p>
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-messages">
+                    {% for category, message in messages %}
+                        <div class="flash {{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <section class="add-task-section glass-panel">
+            <form action="{{ url_for('add_task') }}" method="POST" enctype="multipart/form-data" class="task-form">
+                <div class="input-group">
+                    <input type="text" name="title" placeholder="What do you need to do?" required autocomplete="off">
+                </div>
+                <div class="file-upload-group">
+                    <label for="file-upload" class="custom-file-upload">
+                        <i class="fa-solid fa-paperclip"></i> Attach File (S3)
+                    </label>
+                    <input id="file-upload" type="file" name="attachment" accept="image/*,.pdf,.csv">
+                    <span id="file-name">No file chosen</span>
+                </div>
+                <button type="submit" class="btn-primary">
+                    <i class="fa-solid fa-plus"></i> Add Task
+                </button>
+            </form>
+        </section>
+
+        <section class="tasks-section">
+            {% if tasks %}
+                <ul class="task-list">
+                    {% for task in tasks %}
+                        <li class="task-item glass-panel {{ 'completed' if task.status else '' }}">
+                            <div class="task-content">
+                                <a href="{{ url_for('complete_task', task_id=task.id) }}" class="status-btn">
+                                    <i class="{{ 'fa-solid fa-circle-check' if task.status else 'fa-regular fa-circle' }}"></i>
+                                </a>
+                                <div class="task-details">
+                                    <h3 class="task-title">{{ task.title }}</h3>
+                                    <span class="task-date"><i class="fa-regular fa-clock"></i> {{ task.created_at.strftime('%b %d, %Y - %H:%M') }}</span>
+                                </div>
+                            </div>
+                            <div class="task-actions">
+                                {% if task.attachment_url %}
+                                    <a href="{{ task.attachment_url }}" target="_blank" class="btn-icon attachment-btn" title="View Attachment">
+                                        <i class="fa-solid fa-link"></i>
+                                    </a>
+                                {% endif %}
+                                <a href="{{ url_for('delete_task', task_id=task.id) }}" class="btn-icon delete-btn" title="Delete Task">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </a>
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <div class="empty-state glass-panel">
+                    <i class="fa-solid fa-clipboard-list empty-icon"></i>
+                    <h2>No tasks yet</h2>
+                    <p>Add a task above to get started.</p>
+                </div>
+            {% endif %}
+        </section>
+    </div>
+
+    <script>
+        document.getElementById('file-upload').addEventListener('change', function(e) {
+            var fileName = e.target.files[0] ? e.target.files[0].name : "No file chosen";
+            document.getElementById('file-name').textContent = fileName;
+        });
+    </script>
+</body>
+</html>
